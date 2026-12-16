@@ -1,0 +1,18 @@
+{
+  "rows": 48000,
+  "first_date": "2025-01-01",
+  "last_date": "2025-10-31",
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0",
+    "scikit-learn": "1.8.0"
+  },
+  "sha256": {
+    "equipment_median.pkl": "ca9f83a131fe35c3640b8828983c1cd3aa4ef5c48cd2dbefc87ffd4bcba3feac",
+    "boosted_trees.pkl": "dd3bb98dc2669f9a65e1c46063ff3b49a66f1ad44c0b09ce304a2e48cb6962f3",
+    "ordinary_ridge.pkl": "044661e7cd42bf74600dada40820ebc12acb1ea5a1bafe1e5ad3bece9ded5a58",
+    "robust_ridge.pkl": "412f816a16f41fce5337789acdc8103cfeb124491be074bd34788bc800971bfe"
+  }
+}

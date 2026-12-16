@@ -2,7 +2,44 @@
 
 Estimate a positive total price in US dollars for each load. This CPU-only Python project evaluates four approaches on earlier months, fits the chosen model on all labeled rows and produces both CSV files for the supplied scorer.
 
-## Run from a fresh checkout
+## Use a saved model
+
+All four models in [models/](models/) were fitted on the 48,000 labeled loads from January through October 2025. Each file contains a fitted predictor and its required lookups or feature transforms. The default, **robust ridge**, produced the submitted prices. The other three allow comparisons. No training CSV is needed for prediction.
+
+| Value for `--model` | Saved file | What it learns |
+| --- | --- | --- |
+| `robust_ridge` | [robust_ridge.pkl](models/robust_ridge.pkl) | Five ridge fits with less weight on unusually large errors |
+| `ordinary_ridge` | [ordinary_ridge.pkl](models/ordinary_ridge.pkl) | A single ridge fit with equal weights |
+| `boosted_trees` | [boosted_trees.pkl](models/boosted_trees.pkl) | Histogram gradient boosting with absolute loss |
+| `equipment_median` | [equipment_median.pkl](models/equipment_median.pkl) | Median price per mile for each equipment type and a fallback for new types |
+
+Use Python 3.12 in an active virtual environment. Run these commands in the repository root so Python can import `model.py`. Only load pickles from a source you trust. The SHA-256 checks in [manifest.json](models/manifest.json) detect damaged files.
+
+```bash
+python -m pip install -r requirements.txt
+python predict.py --input data/validation.csv --output output/validation_predictions.csv
+python predict.py --input data/december-chart-inputs.csv --output output/december_chart_inputs.csv
+python predict.py --model boosted_trees --input data/validation.csv
+```
+
+For load files, the output keeps the input IDs in order. Without `--output`, each model writes to its own `output/<model>_predictions.csv`. For the December file, the supplied columns are preserved and the price is filled in. Use the matching underscore filename if your copy has one.
+
+To try one prediction without any assessment files, use this example in Python from the project root.
+
+```python
+import pandas as pd
+from predict import load_model, predict_frame
+
+load = pd.DataFrame([{
+    "load_id": "example", "pickup": "Lexington", "delivery": "Fort Wayne",
+    "equipment": "Dry Van", "distance": 360, "weight": 32000, "date": "2025-12-01"
+}])
+print(predict_frame(load_model(), load))  # predicted_rate = 837.77
+```
+
+To rebuild all four pickles from the labeled file alone, run `python train.py --data data`. This replaces the four files and their manifest in `models/`. Use `--output rebuilt_models` to keep the originals. Load a separate trusted build with `load_model("robust_ridge", Path("rebuilt_models"))` after importing `Path` from `pathlib`.
+
+## Reproduce the full evaluation from a fresh checkout
 
 Use Python 3.12. The project was tested with Python 3.12.16. Extract the original assessment ZIP into a local `data` folder in the project root. The four CSVs and the original `score.py` should be directly inside that folder. Both the supplied hyphenated names and the underscore names in the brief work. Keep only one copy of each input.
 
@@ -14,7 +51,7 @@ Use Python 3.12. The project was tested with Python 3.12.16. Extract the origina
 | `data/december-chart-inputs.csv` | Fixed daily scenario |
 | `data/score.py` | Original file validator and chart generator |
 
-The data, original scorer and generated outputs stay local. Use the project requirements file, which includes the scorer's dependencies.
+The data, original scorer, CSV outputs and charts stay local. Use the project requirements file, which includes the scorer's dependencies.
 
 ### Windows PowerShell
 
@@ -80,9 +117,12 @@ The geographic stress test withholds every eighth city alphabetically from both 
 
 ## Code map
 
+- `train.py` fits all four models, tests the saved objects on a sample and writes their version and checksum information.
+- `predict.py` loads a saved model, checks its checksum and generates new predictions without training.
 - `run.py` validates the inputs, prints the data audit, runs the evaluation, fits the final model and joins prices to the ID template.
 - `model.py` contains the training-only feature preparation and robust estimator.
 - `evaluate.py` defines the time splits, benchmarks, metrics and city stress test.
+- `test_saved_models.py` checks all four saved predictors, the export workflow and checksum verification.
 - `test_solution.py` checks the split boundaries, ID mapping, invalid predictions, feature handling, unseen cities and error metrics using generated examples.
 
 ## Method references

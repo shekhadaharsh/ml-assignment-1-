@@ -17,3 +17,8 @@ scorer_results/
 *.joblib
 *.pkl
 score.py
+# Only the four reviewed assessment models are versioned.
+!/models/equipment_median.pkl
+!/models/boosted_trees.pkl
+!/models/ordinary_ridge.pkl
+!/models/robust_ridge.pkl

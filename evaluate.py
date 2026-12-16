@@ -3,9 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingRegressor
 
-from model import FreightModel, lane_key, log_rpm
+from model import BoostedTrees, EquipmentMedian, FreightModel, lane_key
 
 
 def metrics(actual, predicted):
@@ -32,30 +31,14 @@ def windows(development):
         yield train, valid
 
 
-def tree_predictions(features, train, valid):
-    """Tree benchmark on continuous load features and equipment indicators."""
-    def matrix(rows):
-        x = features.prepare(rows)
-        eq = features.equipment.transform(x[["equipment"]])
-        return np.column_stack([x.drop(columns=["pickup", "delivery", "equipment", "lane"]), eq])
-
-    tree = HistGradientBoostingRegressor(
-        loss="absolute_error", max_iter=160, max_leaf_nodes=24,
-        learning_rate=0.08, early_stopping=False, random_state=42,
-    )
-    tree.fit(matrix(train), log_rpm(train))
-    return valid.distance.to_numpy() * np.exp(tree.predict(matrix(valid)))
-
-
 def evaluate(data):
     records, slices = [], []
     for train, valid in windows(data):
         print(f"Testing {valid.date.min().date()} to {valid.date.max().date()}", flush=True)
         model = FreightModel().fit(train)
-        typical = (train.posted_rate / train.distance).groupby(train.equipment).median()
         prices = {
-            "equipment_median": valid.equipment.map(typical) * valid.distance,
-            "boosted_trees": tree_predictions(model.features, train, valid),
+            "equipment_median": EquipmentMedian().fit(train).predict(valid),
+            "boosted_trees": BoostedTrees().fit(train).predict(valid),
             "ordinary_ridge": model.predict(valid, ordinary=True),
             "robust_ridge": model.predict(valid),
         }
